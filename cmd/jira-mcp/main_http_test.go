@@ -6,7 +6,6 @@ import (
 	"net"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strconv"
 	"sync"
 	"testing"
@@ -19,6 +18,7 @@ import (
 // runs the jira-mcp binary serving streamable HTTP, then verifies it
 // responds to a real MCP tools/list request.
 func TestHTTPTransport_ListTools(t *testing.T) {
+	exe := buildSmokeBinary(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 
@@ -27,13 +27,6 @@ func TestHTTPTransport_ListTools(t *testing.T) {
 		t.Fatalf("freePort() error = %v", err)
 	}
 	addr := "127.0.0.1:" + strconv.Itoa(port)
-
-	exe := filepath.Join(t.TempDir(), "jira-mcp.exe")
-	//nolint:gosec // The executable and arguments are fixed test inputs; only the output path is generated.
-	build := exec.CommandContext(ctx, "go", "build", "-o", exe, ".")
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build failed: %v\n%s", err, string(out))
-	}
 
 	//nolint:gosec // exe is built in the test temp dir; addr is a local port allocated by freePort.
 	cmd := exec.CommandContext(ctx, exe,

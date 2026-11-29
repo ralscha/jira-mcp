@@ -26,8 +26,8 @@ func TestLoad_EnvDefaults(t *testing.T) {
 	if cfg.Transport != TransportStdio {
 		t.Errorf("Transport = %q, want %q", cfg.Transport, TransportStdio)
 	}
-	if cfg.HTTPAddr != ":8080" {
-		t.Errorf("HTTPAddr = %q, want :8080", cfg.HTTPAddr)
+	if cfg.HTTPAddr != "127.0.0.1:8080" {
+		t.Errorf("HTTPAddr = %q, want 127.0.0.1:8080", cfg.HTTPAddr)
 	}
 	if cfg.IsReadWrite() {
 		t.Errorf("IsReadWrite() = true, want false")

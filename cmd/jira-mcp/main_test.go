@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -15,10 +16,11 @@ import (
 // MCP tools/list request with the expected read-only tool set (no Jira
 // credentials are actually exercised).
 func TestStdioTransport_ListTools(t *testing.T) {
+	exe := buildSmokeBinary(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, "go", "run", ".",
+	cmd := exec.CommandContext(ctx, exe,
 		"--jira-base-url=https://example.atlassian.net",
 		"--jira-email=user@example.com",
 		"--jira-api-token=tok",
@@ -54,4 +56,16 @@ func TestStdioTransport_ListTools(t *testing.T) {
 	if !found {
 		t.Error("expected jira_get_issue to be registered")
 	}
+}
+
+func buildSmokeBinary(t *testing.T) string {
+	t.Helper()
+	exe := filepath.Join(t.TempDir(), "jira-mcp.exe")
+	// Use the test deadline for compilation and reserve the transport deadline for the running server.
+	//nolint:gosec // The build arguments are fixed and output goes to the test directory.
+	build := exec.CommandContext(t.Context(), "go", "build", "-o", exe, ".")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, out)
+	}
+	return exe
 }

@@ -39,7 +39,7 @@ Flags take precedence over environment variables.
 | `JIRA_API_TOKEN`     | `--jira-api-token` | *(required)* | Jira API token                                       |
 | `JIRA_MODE`          | `--mode`           | `readonly`   | `readonly` or `readwrite`                            |
 | `MCP_TRANSPORT`      | `--transport`      | `stdio`      | `stdio` or `http`                                    |
-| `MCP_HTTP_ADDR`      | `--http-addr`      | `:8080`      | Listen address when `--transport=http`               |
+| `MCP_HTTP_ADDR`      | `--http-addr`      | `127.0.0.1:8080`      | Listen address when `--transport=http`               |
 | `MCP_AUTH_TOKEN`     | `--auth-token`     | *(empty)*    | Bearer token HTTP clients must present; ignored by the stdio transport |
 
 Run `jira-mcp --version` to print the build version.
@@ -129,7 +129,7 @@ The server exposes a [streamable HTTP](https://modelcontextprotocol.io/specifica
 endpoint on the configured address.
 
 ```
-jira-mcp --transport=http --http-addr=:8080
+jira-mcp --transport=http --http-addr=127.0.0.1:8080
 ```
 
 Set `MCP_AUTH_TOKEN` (or `--auth-token`) to require clients to send

@@ -51,7 +51,7 @@ func testJiraClient(t *testing.T) *jira.Client {
 
 var readToolNames = []string{
 	"jira_get_issue",
-	"jira_search_issues",
+	"jira_my_unresolved_issues", "jira_search_issues",
 	"jira_list_projects",
 	"jira_get_project",
 	"jira_get_transitions",

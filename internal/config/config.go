@@ -65,7 +65,7 @@ func Load(args []string) (*Config, error) {
 		AuthToken:    os.Getenv("MCP_AUTH_TOKEN"),
 		Mode:         ModeReadOnly,
 		Transport:    TransportStdio,
-		HTTPAddr:     ":8080",
+		HTTPAddr:     "127.0.0.1:8080",
 	}
 
 	if v := os.Getenv("JIRA_MODE"); v != "" {
@@ -86,6 +86,9 @@ func Load(args []string) (*Config, error) {
 	transport := fs.String("transport", string(cfg.Transport), "Transport: stdio or http")
 	httpAddr := fs.String("http-addr", cfg.HTTPAddr, "Address to listen on when --transport=http")
 	authToken := fs.String("auth-token", cfg.AuthToken, "Bearer token required from HTTP clients when --transport=http")
+	// Help and argument errors print flag defaults. Keep credentials out of both.
+	fs.Lookup("jira-api-token").DefValue = ""
+	fs.Lookup("auth-token").DefValue = ""
 	showVersion := fs.Bool("version", false, "Print the jira-mcp version and exit")
 
 	if err := fs.Parse(args); err != nil {

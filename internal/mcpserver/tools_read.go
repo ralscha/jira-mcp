@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"mime"
+	"slices"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -199,6 +200,7 @@ type SearchIssuesInput struct {
 
 // SearchIssuesOutput is the output for the jira_search_issues tool.
 type SearchIssuesOutput struct {
+	Checklist     string         `json:"checklist" jsonschema:"Markdown task list of issue keys and summaries for this page"`
 	IsLast        bool           `json:"is_last" jsonschema:"whether this is the final page"`
 	NextPageToken string         `json:"next_page_token,omitempty" jsonschema:"token to pass to the next search call"`
 	Issues        []IssueSummary `json:"issues" jsonschema:"the matching issues in this page"`
@@ -210,7 +212,11 @@ func searchIssues(client *jira.Client) mcp.ToolHandlerFor[SearchIssuesInput, Sea
 		if maxResults <= 0 {
 			maxResults = 50
 		}
-		result, err := client.SearchIssues(ctx, in.JQL, in.NextPageToken, maxResults, in.Fields)
+		fields := in.Fields
+		if len(fields) > 0 && !slices.Contains(fields, "summary") {
+			fields = append(slices.Clone(fields), "summary")
+		}
+		result, err := client.SearchIssues(ctx, in.JQL, in.NextPageToken, maxResults, fields)
 		if err != nil {
 			return nil, SearchIssuesOutput{}, fmt.Errorf("search issues: %w", err)
 		}
@@ -219,10 +225,28 @@ func searchIssues(client *jira.Client) mcp.ToolHandlerFor[SearchIssuesInput, Sea
 			NextPageToken: result.NextPageToken,
 			Issues:        make([]IssueSummary, len(result.Issues)),
 		}
+		var rows []string
 		for i := range result.Issues {
-			out.Issues[i] = issueToSummary(&result.Issues[i])
+			issue := issueToSummary(&result.Issues[i])
+			out.Issues[i] = issue
+			line := strings.Join(strings.Fields(issue.Key+" "+issue.Summary), " ")
+			rows = append(rows, "- [ ] "+checklistEscape.Replace(line))
 		}
+		out.Checklist = strings.Join(rows, "\n")
 		return nil, out, nil
+	}
+}
+
+var checklistEscape = strings.NewReplacer(`\`, `\\`, "[", `\[`, "]", `\]`, "*", `\*`, "_", `\_`, "<", "&lt;", ">", "&gt;", "&", "&amp;")
+
+type MyUnresolvedInput struct {
+	NextPageToken string `json:"next_page_token,omitempty"`
+	MaxResults    int    `json:"max_results,omitempty"`
+}
+
+func myUnresolved(client *jira.Client) mcp.ToolHandlerFor[MyUnresolvedInput, SearchIssuesOutput] {
+	return func(ctx context.Context, req *mcp.CallToolRequest, in MyUnresolvedInput) (*mcp.CallToolResult, SearchIssuesOutput, error) {
+		return searchIssues(client)(ctx, req, SearchIssuesInput{JQL: "assignee = currentUser() AND resolution IS EMPTY ORDER BY updated DESC", NextPageToken: in.NextPageToken, MaxResults: in.MaxResults})
 	}
 }
 
@@ -703,6 +727,7 @@ func registerReadTools(s *mcp.Server, client *jira.Client) {
 		Description: "Search Jira issues using a JQL query, with pagination.",
 		Annotations: readOnlyHint,
 	}, searchIssues(client))
+	mcp.AddTool(s, &mcp.Tool{Name: "jira_my_unresolved_issues", Description: "List unresolved issues assigned to the authenticated user, newest update first.", Annotations: readOnlyHint}, myUnresolved(client))
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "jira_list_projects",
